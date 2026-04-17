@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>StreamWave - Netflix Style UI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        /* Global Reset & Variables */
+        :root {
+            --primary-bg: #141414;
+            --secondary-bg: #222;
+            --text-color: #e5e5e5;
+            --highlight-color: #e50914;
+            --card-hover-bg: rgba(0, 0, 0, 0.8);
+            --card-shadow: 0 0 10px rgba(0, 0, 0, 0.75);
+            --font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        a {
+            color: var(--text-color);
+            text-decoration: none;
+        }
+
+        a:hover {
+            color: var(--highlight-color);
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            background-color: var(--primary-bg);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            transition: background-color 0.3s ease;
+        }
+
+        header.scrolled {
+            background-color: rgba(0, 0, 0, 0.9);
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--highlight-color);
+            letter-spacing: -1px;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav ul li {
+            margin-left: 20px;
+        }
+
+        nav ul li a {
+            font-weight: 500;
+            font-size: 1.1rem;
+            transition: color 0.2s ease;
+        }
+
+        /* Hero Section */
+        .hero {
+            position: relative;
+            width: 100%;
+            height: 80vh; /* Adjust height as needed */
+            background-image: url('https://image.tmdb.org/t/p/original/rMvPXy8qy1jw7a62PY0NAJghvW5.jpg'); /* Example background image */
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+            margin-top: 70px; /* Offset for fixed header */
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to top, var(--primary-bg) 0%, transparent 50%);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 600px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: white;
+            line-height: 1;
+        }
+
+        .hero-description {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .hero-buttons .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 25px;
+            margin-right: 15px;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .hero-buttons .btn-play {
+            background-color: white;
+            color: black;
+        }
+
+        .hero-buttons .btn-play:hover {
+            background-color: rgba(255, 255, 255, 0.75);
+        }
+
+        .hero-buttons .btn-info {
+            background-color: rgba(109, 109, 110, 0.7);
+            color: white;
+        }
+
+        .hero-buttons .btn-info:hover {
+            background-color: rgba(109, 109, 110, 0.5);
+        }
+
+        .hero-buttons .btn svg {
+            margin-right: 8px;
+        }
+
+        /* Movie Categories */
+        main {
+            padding: 20px 0;
+        }
+
+        .category-row {
+            margin-bottom: 30px;
+            padding-left: 50px;
+            position: relative;
+        }
+
+        .category-row h2 {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .category-row h2:hover {
+            color: var(--highlight-color);
+        }
+
+        .movie-list {
+            display: flex;
+            overflow-x: scroll;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch; /* For iOS smooth scrolling */
+            padding-bottom: 15px; /* Space for scrollbar */
+        }
+
+        /* Custom scrollbar for Webkit browsers */
+        .movie-list::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .movie-list::-webkit-scrollbar-track {
+            background: var(--secondary-bg);
+            border-radius: 10px;
+        }
+
+        .movie-list::-webkit-scrollbar-thumb {
+            background: var(--highlight-color);
+            border-radius: 10px;
+        }
+
+        .movie-list::-webkit-scrollbar-thumb:hover {
+            background: #b20710;
+        }
+
+        .movie-card {
+            flex: 0 0 auto; /* Prevent stretching */
+            width: 280px; /* Standard width */
+            height: 160px; /* Standard aspect ratio 16:9 */
+            margin-right: 15px;
+            background-color: var(--secondary-bg);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, z-index 0.2s ease;
+            transform-origin: center center;
+            z-index: 1; /* Default z-index */
+        }
+
+        .movie-card:hover {
+            transform: scale(1.1);
+            box-shadow: var(--card-shadow);
+            z-index: 10; /* Bring to front on hover */
+            background-color: var(--card-hover-bg);
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.2s ease;
+        }
+
+        .movie-card:hover img {
+            opacity: 0.2; /* Dim image on hover to show details */
+        }
+
+        .card-details {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 15px;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+            transform: translateY(100%);
+            opacity: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+            pointer-events: none; /* Allows clicks to pass through to the card */
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .movie-card:hover .card-details {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .card-details h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: white;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .card-actions button {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            font-size: 0.8rem;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .card-actions button:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .card-actions button svg {
+            margin-right: 5px;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1200px) {
+            .hero-title {
+                font-size: 3.5rem;
+            }
+            .hero-description {
+                font-size: 1.1rem;
+            }
+            .movie-card {
+                width: 250px;
+                height: 140.625px; /* 16:9 ratio for 250px width */
+            }
+        }
+
+        @media (max-width: 992px) {
+            header, .hero, .category-row {
+                padding-left: 30px;
+                padding-right: 30px;
+            }
+            .hero-title {
+                font-size: 3rem;
+            }
+            .hero-description {
+                font-size: 1rem;
+            }
+            .movie-card {
+                width: 220px;
+                height: 123.75px; /* 16:9 ratio for 220px width */
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                padding: 15px 20px;
+            }
+            .logo {
+                font-size: 1.8rem;
+            }
+            nav ul {
+                display: none; /* Hide nav on small screens */
+            }
+            .hero {
+                padding: 0 20px;
+                height: 60vh;
+                margin-top: 60px;
+            }
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            .hero-description {
+                font-size: 0.9rem;
+            }
+            .hero-buttons .btn {
+                padding: 10px 20px;
+                font-size: 1rem;
+            }
+            .category-row {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+            .category-row h2 {
+                font-size: 1.5rem;
+            }
+            .movie-card {
+                width: 180px;
+                height: 101.25px; /* 16:9 ratio for 180px width */
+                margin-right: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero {
+                padding: 0 15px;
+            }
+            .hero-title {
+                font-size: 2rem;
+            }
+            .hero-description {
+                font-size: 0.8rem;
+            }
+            .hero-buttons {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            }
+            .hero-buttons .btn {
+                margin-right: 0;
+                width: 100%;
+            }
+            .category-row {
+                padding-left: 15px;
+                padding-right: 15px;
+            }
+            .movie-card {
+                width: 150px;
+                height: 84.375px; /* 16:9 ratio for 150px width */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header">
+        <div class="logo">StreamWave</div>
+        <nav>
+            <ul>
+                <li><a href="#" class="active">Home</a></li>
+                <li><a href="#">TV Shows</a></li>
+                <li><a href="#">Movies</a></li>
+                <li><a href="#">New & Popular</a></li>
+                <li><a href="#">My List</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-content">
+                <h1 class="hero-title">The Crown</h1>
+                <p class="hero-description">
+                    Follows the political rivalries and romance of Queen Elizabeth II's reign and the events that shaped the second half of the 20th century.
+                </p>
+                <div class="hero-buttons">
+                    <button class="btn btn-play">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6 4L18 12L6 20V4Z"/>
+                        </svg>
+                        Play
+                    </button>
+                    <button class="btn btn-info">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V11H13V17ZM13 9H11V7H13V9Z"/>
+                        </svg>
+                        More Info
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="movie-categories">
+            <!-- Categories will be rendered here by JavaScript -->
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const header = document.getElementById('main-header');
+            const movieCategoriesSection = document.getElementById('movie-categories');
+
+            // --- Sticky Header Effect ---
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 50) { // Adjust scroll threshold as needed
+                    header.classList.add('scrolled');
+                } else {
+                    header.classList.remove('scrolled');
+                }
+            });
+
+            // --- Movie Data Simulation ---
+            const moviesData = [
+                {
+                    id: '1', title: 'The Crown', category: 'Netflix Originals',
+                    poster: 'https://image.tmdb.org/t/p/w500/z0T0yYk97Vj00q7d6874N405NqC.jpg',
+                    description: 'Follows the political rivalries and romance of Queen Elizabeth II\'s reign.'
+                },
+                {
+                    id: '2', title: 'Stranger Things', category: 'Netflix Originals',
+                    poster: 'https://image.tmdb.org/t/p/w500/49WJfeN0mYDUNcSYhFp2nd1Woven.jpg',
+                    description: 'When a young boy vanishes, a small town uncovers a mystery involving secret experiments.'
+                },
+                {
+                    id: '3', title: 'Squid Game', category: 'Netflix Originals',
+                    poster: 'https://image.tmdb.org/t/p/w500/d7RXy0Jc5TjK7S74y5gJbNqGfV0.jpg',
+                    description: 'Hundreds of cash-strapped contestants accept an invitation to compete in children\'s games for a tempting prize.'
+                },
+                {
+                    id: '4', title: 'Wednesday', category: 'Netflix Originals',
+                    poster: 'https://image.tmdb.org/t/p/w500/jewu03xV1d9p7d5QxP6Gf29vY4t.jpg',
+                    description: 'Wednesday Addams\' years as a student at Nevermore Academy.'
+                },
+                {
+                    id: '5', title: 'The Witcher', category: 'Netflix Originals',
+                    poster: 'https://image.tmdb.org/t/p/w500/hr3u5WfNnyNprpXf3R52E7YpL0V.jpg',
+                    description: 'Geralt of Rivia, a mutated monster-hunter for hire, journeys toward his destiny.'
+                },
+                {
+                    id: '6', title: 'Red Notice', category: 'Trending Now',
+                    poster: 'https://image.tmdb.org/t/p/w500/wdE6figVZPNhJPNh3d2m9FwmEyl.jpg',
+                    description: 'An FBI profiler pursuing the world\'s most wanted art thief becomes his reluctant partner.'
+                },
+                {
+                    id: '7', title: 'Don\'t Look Up', category: 'Trending Now',
+                    poster: 'https://image.tmdb.org/t/p/w500/upB7T1064VbWqY3C08l62k3XvKx.jpg',
+                    description: 'Two astronomers go on a media tour to warn humanity of an approaching comet that will destroy Earth.'
+                },
+                {
+                    id: '8', title: 'Extraction 2', category: 'Trending Now',
+                    poster: 'https://image.tmdb.org/t/p/w500/hRPx1Gj1kXfE5YpXq4jFzJ8c4kF.jpg',
+                    description: 'After barely surviving his previous mission, Tyler Rake is back as a black ops mercenary.'
+                },
+                {
+                    id: '9', title: 'Enola Holmes 2', category: 'Trending Now',
+                    poster: 'https://image.tmdb.org/t/p/w500/daZ0m7m6y8rVb0F0vW0mG2Xk7k.jpg',
+                    description: 'Now a detective-for-hire, Enola Holmes takes on her first official case to find a missing girl.'
+                },
+                {
+                    id: '10', title: 'Glass Onion: A Knives Out Mystery', category: 'Trending Now',
+                    poster: 'https://image.tmdb.org/t/p/w500/y6wGzWfGfKxN2Yg9f3X6Y8s5zY.jpg',
+                    description: 'Tech billionaire Miles Bron invites his friends for a murder mystery game on his private Greek island.'
+                },
+                {
+                    id: '11', title: 'Bird Box', category: 'Critically Acclaimed',
+                    poster: 'https://image.tmdb.org/t/p/w500/sK8JqG7j4k2Yw8R2f7kK2gN2bM6.jpg',
+                    description: 'A woman and her children must navigate a post-apocalyptic world in which an unseen presence drives people to suicide.'
+                },
+                {
+                    id: '12', title: 'Roma', category: 'Critically Acclaimed',
+                    poster: 'https://image.tmdb.org/t/p/w500/q2K42oQe0oF6V371l6f2fK32uYw.jpg',
+                    description: 'A year in the life of a middle-class family in Mexico City in the early 1970s.'
+                },
+                {
+                    id: '13', title: 'The Irishman', category: 'Critically Acclaimed',
+                    poster: 'https://image.tmdb.org/t/p/w500/r3pPehXudSDy0FnmkwjKDIPQ9JO.jpg',
+                    description: 'Hitman Frank Sheeran recalls his alleged involvement with the Bufalino crime family and the disappearance of Jimmy Hoffa.'
+                },
+                {
+                    id: '14', title: 'Marriage Story', category: 'Critically Acclaimed',
+                    poster: 'https://image.tmdb.org/t/p/w500/p4T70JcK7D7Q7Q1L6P43k8f5G1j.jpg',
+                    description: 'A stage director and his actor wife struggle through a grueling divorce that pushes them to their personal and creative extremes.'
+                },
+                {
+                    id: '15', title: 'Maestro', category: 'Critically Acclaimed',
+                    poster: 'https://image.tmdb.org/t/p/w500/3oW0YgLd0T1xYy1X2w4j6F5y6W2.jpg',
+                    description: 'A powerful love story chronicling the lifelong relationship between Leonard Bernstein and Felicia Montealegre Cohn Bernstein.'
+                },
+                {
+                    id: '16', title: 'Formula 1: Drive to Survive', category: 'Documentaries',
+                    poster: 'https://image.tmdb.org/t/p/w500/yG1r1B9wJbXf8qX9P9lF2Q2w4f6.jpg',
+                    description: 'Drivers, managers and team owners live life in the fast lane — both on and off the track — during each cutthroat season of Formula 1 racing.'
+                },
+                {
+                    id: '17', title: 'Our Planet', category: 'Documentaries',
+                    poster: 'https://image.tmdb.org/t/p/w500/mH9y1wV6e2L3s5nQj5j0y0y0h1w.jpg',
+                    description: 'Experience our planet\'s natural beauty and examine how climate change impacts all living creatures.'
+                },
+                {
+                    id: '18', title: 'The Social Dilemma', category: 'Documentaries',
+                    poster: 'https://image.tmdb.org/t/p/w500/40qM7D6G76l1Jj01o0S4x5T3M2Y.jpg',
+                    description: 'Explores the dangerous human impact of social networking, with tech experts sounding the alarm on their own creations.'
+                }
+            ];
+
+            // --- Group movies by category ---
+            const categoriesMap = moviesData.reduce((acc, movie) => {
+                if (!acc[movie.category]) {
+                    acc[movie.category] = [];
+                }
+                acc[movie.category].push(movie);
+                return acc;
+            }, {});
+
+            // --- Render Categories and Movies ---
+            for (const categoryName in categoriesMap) {
+                const categoryMovies = categoriesMap[categoryName];
+
+                const categoryRowElement = document.createElement('section');
+                categoryRowElement.classList.add('category-row');
+
+                const titleElement = document.createElement('h2');
+                titleElement.textContent = categoryName;
+                categoryRowElement.appendChild(titleElement);
+
+                const movieListNode = document.createElement('div');
+                movieListNode.classList.add('movie-list');
+
+                categoryMovies.forEach(movie => {
+                    const movieCard = document.createElement('div');
+                    movieCard.classList.add('movie-card');
+                    movieCard.innerHTML = `
+                        <img src="${movie.poster}" alt="${movie.title} Poster">
+                        <div class="card-details">
+                            <h3>${movie.title}</h3>
+                            <p>${movie.description.substring(0, 100)}...</p>
+                            <div class="card-actions">
+                                <button>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M6 4L18 12L6 20V4Z"/>
+                                    </svg>
+                                    Play
+                                </button>
+                                <button>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V11H13V17ZM13 9H11V7H13V9Z"/>
+                                    </svg>
+                                    Info
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    movieListNode.appendChild(movieCard);
+                });
+
+                categoryRowElement.appendChild(movieListNode);
+                movieCategoriesSection.appendChild(categoryRowElement);
+            }
+        });
+    </script>
+</body>
+</html>
